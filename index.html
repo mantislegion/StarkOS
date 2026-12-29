@@ -1,0 +1,1916 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>J.A.R.V.I.S. — Stark OS</title>
+  <style>
+    /* ============ Stark-OS Design Tokens ============ */
+    :root {
+      --bg-0: #04060b;
+      --bg-1: #070b14;
+      --bg-2: #0b1220;
+      --bg-3: #101a2c;
+
+      --fg-hi: #eaf6ff;
+      --fg-md: #9cc0dc;
+      --fg-lo: #6c8fae;
+      --fg-ghost: #35506c;
+
+      --cyan: #16d5ff;
+      --green: #22ffb5;
+      --amber: #ffb454;
+      --red: #ff5470;
+      --violet: #8f7bff;
+
+      --grad: linear-gradient(135deg, #16d5ff 0%, #22ffb5 100%);
+      --grad-dim: linear-gradient(135deg, rgba(22,213,255,.12), rgba(34,255,181,.12));
+
+      --line: rgba(22, 213, 255, 0.14);
+      --line-hi: rgba(22, 213, 255, 0.38);
+
+      --glass: rgba(9, 15, 27, 0.72);
+      --glass-hi: rgba(17, 28, 47, 0.88);
+
+      --glow-cyan: rgba(22, 213, 255, 0.16);
+      --glow-green: rgba(34, 255, 181, 0.16);
+      --glow-amber: rgba(255, 180, 84, 0.18);
+
+      --success: #22ffb5;
+      --warning: #ffb454;
+      --error: #ff5470;
+      --info: #16d5ff;
+
+      --font-sans: "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: "Cascadia Code", "JetBrains Mono", "SF Mono", "Fira Code", Consolas, monospace;
+
+      --header-h: 64px;
+      --sidebar-w: 256px;
+      --conv-w: 344px;
+    }
+
+    [data-theme="light"] {
+      --bg-0: #e9eef5;
+      --bg-1: #f4f7fb;
+      --bg-2: #ffffff;
+      --bg-3: #f0f4fa;
+
+      --fg-hi: #0a1524;
+      --fg-md: #3c5878;
+      --fg-lo: #4f6f8e;
+      --fg-ghost: #a5bccf;
+
+      --cyan: #0787c4;
+      --green: #0aa877;
+      --amber: #c07605;
+      --red: #d22f4f;
+      --violet: #7158e2;
+
+      --grad: linear-gradient(135deg, #0787c4 0%, #0aa877 100%);
+      --grad-dim: linear-gradient(135deg, rgba(7,135,196,.12), rgba(10,168,119,.12));
+
+      --line: rgba(7, 100, 150, 0.16);
+      --line-hi: rgba(7, 135, 196, 0.45);
+
+      --glass: rgba(255, 255, 255, 0.78);
+      --glass-hi: rgba(255, 255, 255, 0.94);
+
+      --glow-cyan: rgba(7, 135, 196, 0.14);
+      --glow-green: rgba(10, 168, 119, 0.14);
+      --glow-amber: rgba(192, 118, 5, 0.16);
+
+      --success: #0aa877;
+      --warning: #c07605;
+      --error: #d22f4f;
+      --info: #0787c4;
+    }
+
+    /* ============ Base ============ */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font-sans);
+      font-size: 14px;
+      background: var(--bg-0);
+      color: var(--fg-hi);
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    ::selection { background: rgba(22, 213, 255, 0.28); }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb {
+      background: var(--fg-ghost);
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover { background: var(--fg-lo); }
+
+    button { font-family: inherit; }
+
+    /* ============ Atmosphere ============ */
+    .bg-atmosphere {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .bg-atmosphere::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(22, 213, 255, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(22, 213, 255, 0.045) 1px, transparent 1px);
+      background-size: 52px 52px;
+      mask-image: radial-gradient(ellipse 90% 70% at 50% 40%, black 30%, transparent 75%);
+      -webkit-mask-image: radial-gradient(ellipse 90% 70% at 50% 40%, black 30%, transparent 75%);
+    }
+
+    [data-theme="light"] .bg-atmosphere::before {
+      background-image:
+        linear-gradient(rgba(7, 100, 150, 0.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(7, 100, 150, 0.08) 1px, transparent 1px);
+    }
+
+    .bg-atmosphere::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse 130% 90% at 50% 0%, transparent 55%, rgba(0, 0, 0, 0.55));
+    }
+    [data-theme="light"] .bg-atmosphere::after { display: none; }
+
+    .bg-gradient-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(90px);
+      opacity: 0.45;
+      animation: orbDrift 26s ease-in-out infinite;
+    }
+
+    .orb-1 { width: 480px; height: 480px; background: var(--cyan); top: -140px; left: -120px; }
+    .orb-2 { width: 380px; height: 380px; background: var(--violet); bottom: -120px; right: -80px; animation-delay: -9s; opacity: 0.3; }
+    .orb-3 { width: 240px; height: 240px; background: var(--green); top: 45%; left: 38%; animation-delay: -17s; opacity: 0.22; }
+
+    @keyframes orbDrift {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      33% { transform: translate(34px, -28px) scale(1.06); }
+      66% { transform: translate(-24px, 24px) scale(0.94); }
+    }
+
+    /* ============ Header ============ */
+    .header {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 90;
+      height: var(--header-h);
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      padding: 0 1.25rem;
+      background: var(--glass);
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .header-brand { display: flex; align-items: center; gap: 0.9rem; }
+
+    /* Arc reactor */
+    .brand-logo {
+      position: relative;
+      width: 40px;
+      height: 40px;
+      flex-shrink: 0;
+    }
+    .brand-logo::before {
+      content: '';
+      position: absolute;
+      inset: 2px;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 50% 50%,
+          rgba(255,255,255,0.95) 0%,
+          var(--cyan) 34%,
+          rgba(22, 213, 255, 0.55) 52%,
+          rgba(22, 213, 255, 0) 68%);
+      box-shadow: 0 0 16px var(--glow-cyan), 0 0 42px rgba(22, 213, 255, 0.28);
+      animation: reactorPulse 2.8s ease-in-out infinite;
+    }
+    .brand-logo::after {
+      content: '';
+      position: absolute;
+      inset: -3px;
+      border-radius: 50%;
+      background: conic-gradient(
+        from 90deg,
+        transparent 0deg,
+        var(--cyan) 70deg,
+        transparent 140deg,
+        transparent 180deg,
+        var(--green) 250deg,
+        transparent 320deg);
+      -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+      mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+      opacity: 0.75;
+      animation: spinSlow 12s linear infinite;
+    }
+
+    @keyframes spinSlow { to { transform: rotate(360deg); } }
+    @keyframes reactorPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.65; transform: scale(0.9); }
+    }
+
+    .brand-name {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+    }
+    .brand-sub {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.32em;
+      color: var(--fg-lo);
+      margin-top: 2px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      margin-left: auto;
+    }
+
+    .theme-toggle, .settings-btn {
+      width: 38px;
+      height: 38px;
+      border: 1px solid var(--line);
+      background: var(--bg-2);
+      border-radius: 10px;
+      color: var(--fg-md);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      transition: all 0.18s ease;
+    }
+    .theme-toggle:hover, .settings-btn:hover {
+      color: var(--cyan);
+      border-color: var(--line-hi);
+      background: var(--bg-3);
+      box-shadow: 0 0 18px var(--glow-cyan);
+      transform: translateY(-1px);
+    }
+
+    .header-info { display: flex; align-items: center; gap: 1rem; }
+
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.4rem 0.85rem;
+      background: var(--bg-2);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--fg-md);
+      transition: all 0.2s;
+    }
+    .status-pill.online {
+      border-color: rgba(34, 255, 181, 0.45);
+      color: var(--green);
+      box-shadow: 0 0 18px var(--glow-green);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--fg-ghost);
+      transition: all 0.2s;
+      flex-shrink: 0;
+    }
+    .status-dot.online {
+      background: var(--success);
+      box-shadow: 0 0 8px var(--success);
+      animation: statusPulse 1.6s ease-in-out infinite;
+    }
+    .status-dot.listening {
+      background: var(--warning);
+      box-shadow: 0 0 8px var(--warning);
+      animation: statusPulse 1s ease-in-out infinite;
+    }
+    .status-dot.processing {
+      background: var(--info);
+      box-shadow: 0 0 8px var(--info);
+      animation: statusPulse 0.7s ease-in-out infinite;
+    }
+    .status-dot.offline { background: var(--fg-ghost); }
+
+    @keyframes statusPulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.55; }
+    }
+
+    .status-text { font-size: 0.76rem; letter-spacing: 0.08em; }
+
+    .time-display {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--fg-md);
+      font-variant-numeric: tabular-nums;
+      min-width: 64px;
+      text-align: right;
+    }
+
+    .chat-toggle { display: none; }
+
+    /* ============ Sidebar ============ */
+    .sidebar {
+      position: fixed;
+      left: 0;
+      top: var(--header-h);
+      bottom: 0;
+      width: var(--sidebar-w);
+      padding: 1.4rem 1rem;
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-right: 1px solid var(--line);
+      z-index: 60;
+      overflow-y: auto;
+    }
+
+    .sidebar-section { margin-bottom: 1.6rem; }
+    .sidebar-section:last-child { margin-bottom: 0; }
+
+    .sidebar-title {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.3em;
+      color: var(--fg-lo);
+      margin-bottom: 0.9rem;
+      padding: 0 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+    .sidebar-title::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, var(--line-hi), transparent);
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      padding: 0.7rem 0.75rem;
+      border-radius: 10px;
+      cursor: pointer;
+      color: var(--fg-md);
+      font-size: 0.85rem;
+      font-weight: 500;
+      margin-bottom: 0.25rem;
+      transition: all 0.18s ease;
+      position: relative;
+    }
+    .nav-item:hover {
+      color: var(--fg-hi);
+      background: rgba(255, 255, 255, 0.04);
+      transform: translateX(3px);
+    }
+    [data-theme="light"] .nav-item:hover { background: rgba(7, 100, 150, 0.07); }
+
+    .nav-item.active {
+      color: var(--cyan);
+      background: var(--grad-dim);
+    }
+    .nav-item.active::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 20%; bottom: 20%;
+      width: 3px;
+      border-radius: 2px;
+      background: var(--grad);
+      box-shadow: 0 0 10px var(--glow-cyan);
+    }
+
+    .nav-icon {
+      width: 30px;
+      height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.95rem;
+      background: var(--bg-2);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      filter: drop-shadow(0 0 5px var(--glow-cyan));
+      flex-shrink: 0;
+      transition: all 0.18s;
+    }
+    .nav-item.active .nav-icon {
+      border-color: var(--line-hi);
+      background: rgba(22, 213, 255, 0.1);
+    }
+
+    /* Sidebar model select */
+    .sidebar .setting-select { width: 100%; margin: 0; }
+
+    /* ============ Main ============ */
+    .main {
+      position: relative;
+      z-index: 1;
+      margin: var(--header-h) var(--conv-w) 0 var(--sidebar-w);
+      padding: 1.75rem 1.75rem 110px;
+      min-height: calc(100vh - var(--header-h));
+    }
+
+    .panel {
+      background: var(--glass-hi);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 1.4rem 1.5rem;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 1.1rem;
+      transition: border-color 0.25s, box-shadow 0.25s;
+    }
+    .panel::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 1.5rem; right: 50%;
+      height: 1px;
+      background: linear-gradient(90deg, var(--cyan), transparent);
+      opacity: 0.55;
+      pointer-events: none;
+    }
+    .panel:hover {
+      border-color: var(--line-hi);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.35), 0 0 24px var(--glow-cyan);
+    }
+    [data-theme="light"] .panel { box-shadow: 0 12px 32px rgba(10, 40, 70, 0.08); }
+
+    .panel-title {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.22em;
+      color: var(--fg-md);
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      margin-bottom: 1.15rem;
+    }
+    .panel-title .icon {
+      font-size: 0.95rem;
+      filter: drop-shadow(0 0 6px var(--glow-cyan));
+    }
+
+    /* ============ Stat Cards ============ */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.9rem;
+    }
+
+    .stat-card {
+      background: var(--bg-2);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 1.05rem 1rem;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+    .stat-card::after {
+      content: '';
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      height: 2px;
+      background: var(--grad);
+      opacity: 0;
+      transition: opacity 0.25s;
+    }
+    .stat-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--line-hi);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.3);
+    }
+    .stat-card:hover::after { opacity: 1; }
+
+    .stat-value {
+      font-family: var(--font-mono);
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: var(--cyan);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+      word-break: break-word;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.4);
+    }
+    .stat-label {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      color: var(--fg-lo);
+      margin-top: 0.45rem;
+    }
+
+    /* ============ Quick Actions ============ */
+    .actions-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+    }
+
+    .action-btn {
+      background: var(--bg-2);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 0.95rem 1rem;
+      cursor: pointer;
+      color: var(--fg-md);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.55rem;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .action-btn::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(120px 60px at 50% 120%, var(--glow-cyan), transparent 70%);
+      opacity: 0;
+      transition: opacity 0.3s;
+      pointer-events: none;
+    }
+    .action-btn:hover {
+      border-color: var(--line-hi);
+      color: var(--fg-hi);
+      transform: translateY(-3px);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.3);
+    }
+    .action-btn:hover::before { opacity: 1; }
+    .action-btn:active { transform: translateY(0) scale(0.98); }
+
+    .action-btn.running {
+      border-color: rgba(255, 180, 84, 0.55);
+      color: var(--warning);
+      animation: actionPulse 1.2s ease-in-out infinite;
+    }
+
+    @keyframes actionPulse {
+      0%, 100% { box-shadow: 0 0 0 0 var(--glow-amber); }
+      50% { box-shadow: 0 0 18px 2px var(--glow-amber); }
+    }
+
+    .action-btn .icon {
+      font-size: 1.4rem;
+      filter: drop-shadow(0 0 8px var(--glow-cyan));
+      transition: transform 0.2s;
+    }
+    .action-btn:hover .icon { transform: scale(1.12); }
+    .action-btn .label {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+    }
+
+    /* ============ Voice ============ */
+    .voice-control {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .mic-btn {
+      width: 56px;
+      height: 56px;
+      border: 1px solid var(--line);
+      background: var(--bg-2);
+      border-radius: 50%;
+      color: var(--fg-md);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+      transition: all 0.22s ease;
+      position: relative;
+      flex-shrink: 0;
+    }
+    .mic-btn:hover {
+      color: var(--cyan);
+      border-color: var(--line-hi);
+      box-shadow: 0 0 24px var(--glow-cyan);
+      transform: scale(1.06);
+    }
+    .mic-btn.active {
+      background: var(--grad);
+      border-color: transparent;
+      color: #04121c;
+      box-shadow: 0 0 30px var(--glow-green), 0 0 60px var(--glow-cyan);
+    }
+
+    .pulse-ring { display: none; }
+    .mic-btn.active .pulse-ring {
+      display: block;
+      position: absolute;
+      inset: -5px;
+      border: 2px solid rgba(34, 255, 181, 0.6);
+      border-radius: 50%;
+      animation: ringExpand 1.6s ease-out infinite;
+      pointer-events: none;
+    }
+
+    @keyframes ringExpand {
+      0% { transform: scale(0.85); opacity: 0.9; }
+      100% { transform: scale(1.35); opacity: 0; }
+    }
+
+    .mic-status {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--fg-lo);
+      letter-spacing: 0.04em;
+    }
+    .mic-status.online { color: var(--success); }
+    .mic-status.listening { color: var(--warning); animation: textPulse 1.1s ease-in-out infinite; }
+    .mic-status.processing { color: var(--info); }
+    .mic-status.speaking { color: var(--green); }
+    .voice-control .mic-status:last-child { display: none; }
+
+    @keyframes textPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+
+    /* Visualizer — bars always rendered; animate when mic active */
+    .mic-visualizer {
+      display: flex;
+      align-items: flex-end;
+      gap: 3px;
+      height: 34px;
+      margin-top: 1rem;
+    }
+    .mic-bar {
+      flex: 1;
+      max-width: 14px;
+      height: 5px;
+      border-radius: 2px;
+      background: linear-gradient(180deg, var(--cyan), rgba(22, 213, 255, 0.25));
+      opacity: 0.35;
+      transition: opacity 0.3s;
+    }
+    .mic-visualizer.active .mic-bar {
+      opacity: 1;
+      animation: barBounce 0.9s ease-in-out infinite;
+      box-shadow: 0 0 8px var(--glow-cyan);
+    }
+    .mic-visualizer .mic-bar:nth-child(1) { animation-delay: 0s; }
+    .mic-visualizer .mic-bar:nth-child(2) { animation-delay: 0.12s; }
+    .mic-visualizer .mic-bar:nth-child(3) { animation-delay: 0.24s; }
+    .mic-visualizer .mic-bar:nth-child(4) { animation-delay: 0.08s; }
+    .mic-visualizer .mic-bar:nth-child(5) { animation-delay: 0.3s; }
+    .mic-visualizer .mic-bar:nth-child(6) { animation-delay: 0.16s; }
+    .mic-visualizer .mic-bar:nth-child(7) { animation-delay: 0.42s; }
+    .mic-visualizer .mic-bar:nth-child(8) { animation-delay: 0.05s; }
+
+    @keyframes barBounce {
+      0%, 100% { height: 5px; }
+      50% { height: 26px; }
+    }
+
+    .transcript-display {
+      margin-top: 1rem;
+      background: var(--bg-2);
+      border: 1px solid var(--line);
+      border: 1px solid var(--line-hi); background: var(--bg-3);
+      border-radius: 8px;
+      padding: 0.7rem 0.9rem;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--fg-lo);
+      min-height: 44px;
+      line-height: 1.5;
+    }
+
+    /* ============ AI Status ============ */
+    .ai-status {
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
+      flex-wrap: wrap;
+    }
+
+    .ai-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      transform: rotate(45deg);
+      background: var(--fg-ghost);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.35);
+      animation: aiPulse 1.6s ease-in-out infinite;
+      flex-shrink: 0;
+    }
+    .ai-dot.online { background: var(--success); box-shadow: 0 2px 8px rgba(0,0,0,0.35); }
+    .ai-dot.offline { background: var(--error); box-shadow: 0 2px 8px rgba(0,0,0,0.35); animation: none; }
+
+    @keyframes aiPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    .ai-info {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--fg-md);
+      letter-spacing: 0.02em;
+    }
+
+    .ai-model-tag {
+      font-family: var(--font-mono);
+      display: inline-block;
+      padding: 0.3rem 0.7rem;
+      background: var(--bg-2);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      font-size: 0.7rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--fg-md);
+    }
+
+    /* ============ Conversation ============ */
+    .conversation-panel {
+      position: fixed;
+      right: 0;
+      top: var(--header-h);
+      bottom: 0;
+      width: var(--conv-w);
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-left: 1px solid var(--line);
+      z-index: 55;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.3s ease;
+    }
+    .conversation-panel.closed { transform: translateX(105%); }
+
+    .conversation-header {
+      padding: 0.9rem 1.25rem;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-shrink: 0;
+    }
+
+    .conv-title {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.24em;
+      color: var(--fg-md);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .conv-title::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--grad);
+      box-shadow: 0 0 8px var(--glow-cyan);
+    }
+
+    .clear-btn, .conv-close {
+      background: none;
+      border: none;
+      color: var(--fg-lo);
+      cursor: pointer;
+      font-size: 0.8rem;
+      padding: 0.3rem 0.5rem;
+      border-radius: 7px;
+      transition: all 0.18s;
+    }
+    .clear-btn:hover {
+      background: rgba(255, 84, 112, 0.12);
+      color: var(--error);
+    }
+    .conv-close { display: none; }
+
+    .conversation-history {
+      flex: 1;
+      padding: 1.1rem;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+
+    .message {
+      max-width: 88%;
+      animation: messageIn 0.3s cubic-bezier(0.34, 1.3, 0.64, 1);
+    }
+
+    @keyframes messageIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .message.user { align-self: flex-end; }
+    .message.assistant { align-self: flex-start; }
+
+    .bubble {
+      padding: 0.8rem 1rem;
+      border-radius: 14px;
+      font-size: 0.82rem;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .message.user .bubble {
+      background: var(--grad);
+      color: #04121c;
+      border-radius: 14px 4px 14px 14px;
+      box-shadow: 0 6px 22px rgba(22, 213, 255, 0.28);
+      font-weight: 500;
+    }
+
+    .message.assistant .bubble {
+      background: var(--bg-2);
+      border: 1px solid var(--line);
+      border: 1px solid var(--line-hi); background: var(--bg-3);
+      color: var(--fg-hi);
+      border-radius: 4px 14px 14px 14px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+    }
+
+    .message.system .bubble {
+      background: transparent;
+      border: 1px dashed var(--line);
+      color: var(--fg-lo);
+      text-align: center;
+      font-style: italic;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      width: 100%;
+      max-width: 100%;
+      padding: 0.7rem 1rem;
+      border-radius: 10px;
+    }
+
+    .message-time {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--fg-ghost);
+      margin-top: 0.3rem;
+      text-align: right;
+      letter-spacing: 0.08em;
+    }
+
+    /* ============ Input Bar ============ */
+    .input-area {
+      position: fixed;
+      bottom: 0;
+      left: var(--sidebar-w);
+      right: var(--conv-w);
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-top: 1px solid var(--line);
+      padding: 1rem 1.5rem 1rem;
+      display: flex;
+      gap: 0.8rem;
+      z-index: 50;
+      align-items: center;
+    }
+
+    .text-input {
+      flex: 1;
+      background: var(--bg-2);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 0.75rem 1rem;
+      color: var(--fg-hi);
+      font-family: inherit;
+      font-size: 0.88rem;
+      outline: none;
+      transition: all 0.2s;
+    }
+    .text-input:focus {
+      border-color: var(--line-hi);
+      box-shadow: 0 0 0 3px var(--glow-cyan), 0 0 24px var(--glow-cyan);
+      background: var(--bg-3);
+    }
+    .text-input::placeholder { color: var(--fg-lo); }
+
+    .icon-btn {
+      width: 46px;
+      height: 46px;
+      border: 1px solid var(--line);
+      background: var(--bg-2);
+      border-radius: 12px;
+      color: var(--fg-md);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      transition: all 0.18s;
+      flex-shrink: 0;
+    }
+    .icon-btn:hover {
+      background: var(--bg-3);
+      color: var(--cyan);
+      border-color: var(--line-hi);
+      transform: rotate(10deg);
+    }
+    .icon-btn.send {
+      background: var(--grad);
+      border: none;
+      color: #04121c;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 6px 20px rgba(3, 12, 22, 0.5);
+      font-weight: 700;
+    }
+    .icon-btn.send:hover {
+      transform: scale(1.08) rotate(0deg);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 8px 24px rgba(3, 12, 22, 0.45);
+    }
+    .icon-btn.send:active { transform: scale(0.94); }
+
+    /* ============ Settings ============ */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 5, 10, 0.55);
+      backdrop-filter: blur(3px);
+      -webkit-backdrop-filter: blur(3px);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.3s ease, visibility 0.3s;
+      z-index: 180;
+    }
+    .overlay.open { opacity: 1; visibility: visible; }
+
+    .settings-panel {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 400px;
+      max-width: 92vw;
+      background: var(--bg-1);
+      border-left: 1px solid var(--line-hi);
+      z-index: 200;
+      padding: 1.75rem 1.5rem;
+      overflow-y: auto;
+      transform: translateX(110%);
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: -24px 0 60px rgba(0, 0, 0, 0.45);
+    }
+    .settings-panel.open { transform: translateX(0); }
+
+    .settings-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.5rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--line);
+    }
+    .settings-title {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.28em;
+      color: var(--fg-hi);
+    }
+    .close-settings {
+      background: none;
+      border: 1px solid var(--line);
+      color: var(--fg-lo);
+      cursor: pointer;
+      font-size: 0.9rem;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      transition: all 0.18s;
+    }
+    .close-settings:hover {
+      color: var(--cyan);
+      border-color: var(--line-hi);
+      background: var(--bg-2);
+    }
+
+    .setting-group { margin-bottom: 1.3rem; }
+    .setting-label {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.2em;
+      color: var(--fg-lo);
+      margin-bottom: 0.55rem;
+      display: block;
+    }
+
+    .setting-select, .setting-input {
+      width: 100%;
+      background: var(--bg-2);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 0.65rem 0.85rem;
+      color: var(--fg-hi);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .setting-select:focus, .setting-input:focus {
+      border-color: var(--line-hi);
+      box-shadow: 0 0 0 3px var(--glow-cyan);
+    }
+    .setting-select option { background: var(--bg-1); color: var(--fg-hi); }
+
+    .toggle-group {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+    }
+    .toggle-group span {
+      font-size: 0.78rem;
+      color: var(--fg-md);
+      font-family: var(--font-mono);
+    }
+
+    .toggle-switch {
+      width: 44px;
+      height: 24px;
+      background: var(--bg-2);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      cursor: pointer;
+      position: relative;
+      transition: all 0.25s;
+      flex-shrink: 0;
+    }
+    .toggle-switch::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 18px;
+      height: 18px;
+      background: var(--fg-lo);
+      border-radius: 50%;
+      transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .toggle-switch.on {
+      background: var(--grad);
+      border-color: transparent;
+      box-shadow: 0 0 14px var(--glow-cyan);
+    }
+    .toggle-switch.on::after {
+      transform: translateX(20px);
+      background: #04121c;
+    }
+
+    /* ============ Reduced Motion ============ */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    /* ============ Responsive ============ */
+    @media (max-width: 1440px) {
+      :root { --sidebar-w: 232px; --conv-w: 320px; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 1024px) {
+      .sidebar { display: none; }
+      .main { margin-left: 0; }
+      .input-area { left: 0; }
+      .chat-toggle {
+        display: flex;
+        width: 38px;
+        height: 38px;
+        border: 1px solid var(--line);
+        background: var(--bg-2);
+        border-radius: 10px;
+        color: var(--fg-md);
+        cursor: pointer;
+        font-size: 1rem;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.18s;
+      }
+      .chat-toggle:hover { color: var(--cyan); border-color: var(--line-hi); }
+      .conversation-panel {
+        top: 0;
+        z-index: 120;
+        width: min(400px, 100%);
+        transform: translateX(105%);
+      }
+      .conversation-panel:not(.closed) { transform: translateX(0); }
+      .conv-close { display: block; }
+    }
+
+    @media (max-width: 768px) {
+      .header { padding: 0 0.9rem; gap: 0.8rem; }
+      .brand-sub { display: none; }
+      .time-display { display: none; }
+      .main { padding: 1.1rem 1rem 120px; }
+      .actions-grid { grid-template-columns: repeat(2, 1fr); }
+      .stats-grid { grid-template-columns: 1fr 1fr; }
+    }
+
+    @media (max-width: 480px) {
+      .status-text { display: none; }
+      .stats-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Background Atmosphere -->
+  <div class="bg-atmosphere" aria-hidden="true">
+    <div class="bg-gradient-orb orb-1"></div>
+    <div class="bg-gradient-orb orb-2"></div>
+    <div class="bg-gradient-orb orb-3"></div>
+  </div>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-brand">
+      <div class="brand-logo" aria-hidden="true"></div>
+      <div>
+        <div class="brand-name">J.A.R.V.I.S.</div>
+        <div class="brand-sub">Stark OS · Desktop Assistant</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="chat-toggle" id="chatToggle" onclick="toggleChat()" aria-label="Open conversation" title="Conversation">💬</button>
+      <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme" onclick="this.classList.toggle('active')">🌙</button>
+      <button class="settings-btn" id="settingsOpenBtn" onclick="toggleSettings()" aria-label="Open settings" title="Settings">⚙️</button>
+    </div>
+    <div class="header-info">
+      <div class="status-pill online" id="statusPill">
+        <span class="status-dot" id="statusDot"></span>
+        <span class="status-text" id="statusText">Online</span>
+      </div>
+      <div class="time-display" id="headerTime"></div>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="main">
+    <!-- System Stats -->
+    <div class="panel">
+      <div class="panel-title"><span class="icon">📊</span> System Overview</div>
+      <div class="stats-grid" id="statsGrid">
+        <!-- Dynamically populated -->
+      </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="panel">
+      <div class="panel-title"><span class="icon">⚡</span> Quick Actions</div>
+      <div class="actions-grid" id="actionsGrid">
+        <!-- Dynamically populated -->
+      </div>
+    </div>
+
+    <!-- Voice Control -->
+    <div class="panel">
+      <div class="panel-title"><span class="icon">🎤</span> Voice Control</div>
+      <div class="voice-control">
+        <button class="mic-btn" id="micButton" onclick="toggleListening()" aria-label="Toggle microphone" title="Toggle microphone">
+          🎤
+          <span class="pulse-ring"></span>
+        </button>
+        <div class="mic-status" id="voiceStatus">Microphone off</div>
+        <div class="mic-status" id="voiceHint" style="display: none;">Click to start listening</div>
+      </div>
+      <div class="mic-visualizer" id="micVisualizer">
+        <div class="mic-bar"></div>
+        <div class="mic-bar"></div>
+        <div class="mic-bar"></div>
+        <div class="mic-bar"></div>
+        <div class="mic-bar"></div>
+        <div class="mic-bar"></div>
+        <div class="mic-bar"></div>
+        <div class="mic-bar"></div>
+      </div>
+      <div class="transcript-display" id="transcriptDisplay">
+        Transcribed speech will appear here...
+      </div>
+    </div>
+
+    <!-- AI Status -->
+    <div class="panel">
+      <div class="panel-title"><span class="icon">🧠</span> AI Status</div>
+      <div class="ai-status">
+        <div class="ai-dot" id="aiDot" data-status="checking"></div>
+        <div class="ai-info">
+          Model: <span id="currentModelDisplay">qwen3.5:0.8b</span> • Ollama • localhost:11434
+        </div>
+        <span class="ai-model-tag" id="aiStatusBadge">Checking...</span>
+      </div>
+    </div>
+  </main>
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-title">Navigation</div>
+      <div class="nav-section">
+        <div class="nav-item active" data-view="dashboard" onclick="switchView('dashboard')">
+          <span class="nav-icon">📊</span> Dashboard
+        </div>
+        <div class="nav-item" data-view="assistant" onclick="switchView('assistant')">
+          <span class="nav-icon">🤖</span> Assistant
+        </div>
+        <div class="nav-item" data-view="system" onclick="switchView('system')">
+          <span class="nav-icon">💻</span> System
+        </div>
+        <div class="nav-item" data-view="files" onclick="switchView('files')">
+          <span class="nav-icon">📁</span> Files
+        </div>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-title">Quick Launch</div>
+      <div class="nav-section">
+        <div class="nav-item" onclick="launchApp('chrome')">
+          <span class="nav-icon">🌐</span> Chrome
+        </div>
+        <div class="nav-item" onclick="launchApp('explorer')">
+          <span class="nav-icon">📂</span> File Explorer
+        </div>
+        <div class="nav-item" onclick="launchApp('notepad')">
+          <span class="nav-icon">📝</span> Notepad
+        </div>
+        <div class="nav-item" onclick="launchApp('cmd')">
+          <span class="nav-icon">⌨️</span> Terminal
+        </div>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-title">AI Model</div>
+      <select class="setting-select" id="modelSelect">
+        <option value="qwen3.5:0.8b">qwen3.5:0.8b (1.3 GB)</option>
+        <option value="qwen2.5:1.5b">qwen2.5:1.5b (986 MB)</option>
+        <option value="qwen3.5:2b">qwen3.5:2b (2.7 GB)</option>
+        <option value="nomic-embed-text:latest">nomic-embed-text (274 MB)</option>
+      </select>
+    </div>
+  </aside>
+
+  <!-- Conversation Panel -->
+  <aside class="conversation-panel" id="conversationPanel">
+    <div class="conversation-header">
+      <span class="conv-title">Conversation</span>
+      <div style="display:flex; gap:0.25rem; align-items:center;">
+        <button class="conv-close" onclick="toggleChat(true)" aria-label="Close conversation">✕</button>
+        <button class="clear-btn" onclick="clearConversation()" title="Clear conversation">🗑️</button>
+      </div>
+    </div>
+    <div class="conversation-history" id="conversationHistory"></div>
+  </aside>
+
+  <!-- Input Bar -->
+  <div class="input-area">
+    <input type="text" class="text-input" id="textInput" placeholder="Type a command..." />
+    <button class="icon-btn send" onclick="sendMessage()" title="Send">→</button>
+  </div>
+
+  <!-- Settings Overlay + Panel -->
+  <div class="overlay" id="settingsOverlay"></div>
+  <div class="settings-panel" id="settingsPanel">
+    <div class="settings-header">
+      <span class="settings-title">Settings</span>
+      <button class="close-settings" onclick="toggleSettings()" aria-label="Close settings">✕</button>
+    </div>
+
+    <div class="setting-group">
+      <label class="setting-label" for="settingsModelSelect">AI Model</label>
+      <select class="setting-select" id="settingsModelSelect">
+        <option value="qwen3.5:0.8b">qwen3.5:0.8b (1.3 GB)</option>
+        <option value="qwen2.5:1.5b">qwen2.5:1.5b (986 MB)</option>
+        <option value="qwen3.5:2b">qwen3.5:2b (2.7 GB)</option>
+        <option value="nomic-embed-text:latest">nomic-embed-text (274 MB)</option>
+      </select>
+    </div>
+
+    <div class="setting-group">
+      <label class="setting-label" for="themeSelect">Theme</label>
+      <select class="setting-select" id="themeSelect">
+        <option value="dark">Dark</option>
+        <option value="light">Light</option>
+      </select>
+    </div>
+
+    <div class="setting-group">
+      <label class="setting-label" for="voiceSelect">Voice (TTS)</label>
+      <select class="setting-select" id="voiceSelect">
+        <option value="default">System Default</option>
+        <option value="jarvis">JARVIS Voice</option>
+      </select>
+    </div>
+
+    <div class="setting-group">
+      <label class="setting-label" for="langSelect">Voice Input Language</label>
+      <select class="setting-select" id="langSelect">
+        <option value="en-US">English (US)</option>
+        <option value="en-GB">English (UK)</option>
+      </select>
+    </div>
+
+    <div class="setting-group">
+      <label class="setting-label">Auto-speak Responses</label>
+      <div class="toggle-group">
+        <div class="toggle-switch" id="autoSpeakToggle" onclick="this.classList.toggle('on')" role="switch" tabindex="0" aria-label="Toggle auto-speak"></div>
+        <span>Auto-speak</span>
+      </div>
+    </div>
+
+    <div class="setting-group">
+      <label class="setting-label" for="backendUrl">Backend API URL</label>
+      <input type="text" class="setting-input" id="backendUrl" value="http://localhost:5000" placeholder="http://localhost:5000" />
+    </div>
+  </div>
+
+  <script>
+    // ============ State ============
+    const STATE = {
+      listening: false,
+      currentModel: 'qwen3.5:0.8b',
+      theme: 'dark',
+      conversation: [],
+      ollamaUrl: 'http://localhost:11434/api',
+      backendUrl: 'http://localhost:5000',
+      recognition: null,
+      synth: window.speechSynthesis,
+      autoSpeak: true,
+      isProcessing: false,
+      currentView: 'dashboard'
+    };
+
+    // ============ DOM ============
+    const dom = {
+      statusPill: document.getElementById('statusPill'),
+      statusDot: document.getElementById('statusDot'),
+      statusText: document.getElementById('statusText'),
+      headerTime: document.getElementById('headerTime'),
+      conversationHistory: document.getElementById('conversationHistory'),
+      textInput: document.getElementById('textInput'),
+      micButton: document.getElementById('micButton'),
+      micVisualizer: document.getElementById('micVisualizer'),
+      voiceStatus: document.getElementById('voiceStatus'),
+      voiceHint: document.getElementById('voiceHint'),
+      transcriptDisplay: document.getElementById('transcriptDisplay'),
+      modelSelect: document.getElementById('modelSelect'),
+      settingsModelSelect: document.getElementById('settingsModelSelect'),
+      themeSelect: document.getElementById('themeSelect'),
+      settingsPanel: document.getElementById('settingsPanel'),
+      overlay: document.getElementById('settingsOverlay'),
+      currentModelDisplay: document.getElementById('currentModelDisplay'),
+      aiStatusBadge: document.getElementById('aiStatusBadge'),
+      aiDot: document.getElementById('aiDot'),
+      sidebar: document.getElementById('sidebar'),
+      actionsGrid: document.getElementById('actionsGrid'),
+      statsGrid: document.getElementById('statsGrid'),
+      themeToggle: document.getElementById('themeToggle'),
+      backendUrl: document.getElementById('backendUrl'),
+      autoSpeakToggle: document.getElementById('autoSpeakToggle'),
+      conversationPanel: document.getElementById('conversationPanel')
+    };
+
+    // ============ Initialize ============
+    document.addEventListener('DOMContentLoaded', () => {
+      initTime();
+      initTheme();
+      initSpeechRecognition();
+      initEventListeners();
+      checkOllama();
+      updateSystemStats();
+      updateActionButtons();
+      setInterval(updateSystemStats, 5000);
+      setInterval(initTime, 1000);
+    });
+
+    // ============ Time ============
+    function initTime() {
+      const now = new Date();
+      dom.headerTime.textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+
+    // ============ Theme ============
+    function initTheme() {
+      const saved = localStorage.getItem('jarvisTheme') || 'dark';
+      STATE.theme = saved;
+      document.body.setAttribute('data-theme', saved);
+      dom.themeSelect.value = saved;
+      dom.themeToggle.textContent = saved === 'dark' ? '🌙' : '☀️';
+    }
+
+    // ============ Theme Toggle ============
+    function toggleTheme() {
+      const isDark = document.body.getAttribute('data-theme') === 'dark';
+      document.body.setAttribute('data-theme', isDark ? 'light' : 'dark');
+      STATE.theme = isDark ? 'light' : 'dark';
+      localStorage.setItem('jarvisTheme', STATE.theme);
+      dom.themeToggle.textContent = STATE.theme === 'dark' ? '🌙' : '☀️';
+    }
+
+    dom.themeToggle.addEventListener('click', toggleTheme);
+
+    // ============ Speech Recognition ============
+    function initSpeechRecognition() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        dom.voiceStatus.textContent = 'Speech API not supported';
+        dom.voiceHint.textContent = 'Use Chrome or Edge browser';
+        dom.voiceHint.style.display = 'block';
+        return;
+      }
+
+      STATE.recognition = new SpeechRecognition();
+      STATE.recognition.continuous = true;
+      STATE.recognition.interimResults = true;
+      STATE.recognition.lang = 'en-US';
+
+      STATE.recognition.onstart = () => {
+        STATE.listening = true;
+        dom.micButton.classList.add('active');
+        dom.micVisualizer.classList.add('active');
+        dom.voiceStatus.textContent = 'Listening...';
+        dom.voiceStatus.classList.add('listening');
+        dom.voiceHint.textContent = 'Speak now';
+        dom.voiceHint.style.display = 'block';
+        updateStatus('listening');
+      };
+
+      STATE.recognition.onresult = (event) => {
+        let interim = '';
+        let final = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const transcript = event.results[i][0].transcript;
+          if (event.results[i].isFinal) {
+            final += transcript;
+          } else {
+            interim += transcript;
+          }
+        }
+        if (interim) {
+          dom.transcriptDisplay.textContent = interim;
+          dom.transcriptDisplay.style.color = 'var(--fg-lo)';
+        }
+        if (final) {
+          dom.transcriptDisplay.textContent = final;
+          dom.transcriptDisplay.style.color = 'var(--fg-hi)';
+          sendMessage(final);
+        }
+      };
+
+      STATE.recognition.onerror = (event) => {
+        console.error('Speech recognition error:', event.error);
+        if (event.error === 'not-allowed') {
+          dom.voiceStatus.textContent = 'Microphone blocked';
+          dom.voiceHint.textContent = 'Allow microphone access in browser settings';
+        } else {
+          dom.voiceStatus.textContent = 'Error: ' + event.error;
+        }
+        stopListening();
+      };
+
+      STATE.recognition.onend = () => {
+        if (STATE.listening) {
+          try { STATE.recognition.start(); } catch(e) {}
+        }
+      };
+    }
+
+    function toggleListening() {
+      if (!STATE.recognition) {
+        addMessage('system', 'Speech recognition not supported in this browser. Use Chrome or Edge.');
+        return;
+      }
+
+      if (STATE.listening) {
+        stopListening();
+      } else {
+        startListening();
+      }
+    }
+
+    function startListening() {
+      try {
+        STATE.recognition.lang = document.getElementById('langSelect')?.value || 'en-US';
+        STATE.recognition.start();
+      } catch (e) {
+        console.error('Failed to start recognition:', e);
+        addMessage('system', 'Failed to start microphone. Check permissions.');
+      }
+    }
+
+    function stopListening() {
+      STATE.listening = false;
+      try { STATE.recognition.stop(); } catch(e) {}
+      dom.micButton.classList.remove('active');
+      dom.micVisualizer.classList.remove('active');
+      dom.voiceStatus.textContent = 'Microphone off';
+      dom.voiceStatus.classList.remove('listening');
+      dom.voiceHint.style.display = 'none';
+      updateStatus('online');
+    }
+
+    // ============ Event Listeners ============
+    function initEventListeners() {
+      dom.textInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') sendMessage();
+      });
+
+      dom.modelSelect.addEventListener('change', (e) => {
+        STATE.currentModel = e.target.value;
+        dom.settingsModelSelect.value = e.target.value;
+        dom.currentModelDisplay.textContent = e.target.value;
+        addMessage('system', `Model changed to ${STATE.currentModel}`);
+      });
+
+      dom.settingsModelSelect.addEventListener('change', (e) => {
+        STATE.currentModel = e.target.value;
+        dom.modelSelect.value = e.target.value;
+        dom.currentModelDisplay.textContent = e.target.value;
+        addMessage('system', `Model changed to ${STATE.currentModel}`);
+      });
+
+      dom.themeSelect.addEventListener('change', (e) => {
+        STATE.theme = e.target.value;
+        document.body.setAttribute('data-theme', e.target.value);
+        localStorage.setItem('jarvisTheme', e.target.value);
+        initTheme();
+      });
+
+      dom.backendUrl.addEventListener('change', (e) => {
+        STATE.backendUrl = e.target.value;
+      });
+
+      dom.autoSpeakToggle.addEventListener('click', () => {
+        STATE.autoSpeak = dom.autoSpeakToggle.classList.contains('on');
+      });
+
+      // Sidebar navigation
+      document.querySelectorAll('.nav-item').forEach(item => {
+        item.addEventListener('click', () => {
+          document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+          item.classList.add('active');
+          const view = item.dataset.view;
+          switchView(view);
+        });
+      });
+    }
+
+    function switchView(view) {
+      STATE.currentView = view;
+      // Hide all panels
+      document.querySelectorAll('#statsGrid > div, #actionsGrid > div').forEach(el => el.style.display = 'none');
+
+      // Show relevant panels based on view
+      if (view === 'dashboard' || view === 'system') {
+        document.querySelectorAll('#statsGrid > div').forEach(el => el.style.display = 'grid');
+        document.querySelectorAll('#actionsGrid > div').forEach(el => el.style.display = 'grid');
+      }
+    }
+
+    // ============ Ollama ============
+    async function checkOllama() {
+      try {
+        const resp = await fetch(`${STATE.ollamaUrl}/tags`);
+        if (resp.ok) {
+          const models = await resp.json();
+          const available = models.models?.map(m => m.name) || [];
+          if (!available.includes(STATE.currentModel) && available.length > 0) {
+            STATE.currentModel = available[0];
+          }
+          dom.currentModelDisplay.textContent = STATE.currentModel;
+          dom.modelSelect.value = STATE.currentModel;
+          dom.settingsModelSelect.value = STATE.currentModel;
+          updateStatus('online');
+          dom.aiStatusBadge.textContent = 'Online';
+          dom.aiStatusBadge.style.color = 'var(--success)';
+          updateAIDot('online');
+        }
+      } catch (e) {
+        updateStatus('offline');
+        dom.aiStatusBadge.textContent = 'Offline';
+        dom.aiStatusBadge.style.color = 'var(--error)';
+        updateAIDot('offline');
+      }
+    }
+
+    function updateAIDot(status) {
+      dom.aiDot.dataset.status = status;
+      const classes = {
+        online: 'online',
+        offline: 'offline',
+        checking: ''
+      };
+      dom.aiDot.className = 'ai-dot ' + (classes[status] || 'offline');
+    }
+
+    // ============ Status ============
+    function updateStatus(state) {
+      const states = {
+        offline: { dotClass: 'offline', text: 'Offline', badgeColor: 'var(--error)' },
+        online: { dotClass: 'online', text: 'Online', badgeColor: 'var(--success)' },
+        listening: { dotClass: 'listening', text: 'Listening', badgeColor: 'var(--warning)' },
+        processing: { dotClass: 'processing', text: 'Processing', badgeColor: 'var(--info)' },
+        speaking: { dotClass: 'online', text: 'Speaking', badgeColor: 'var(--success)' }
+      };
+      const s = states[state] || states.offline;
+      dom.statusDot.className = `status-dot ${s.dotClass}`;
+      dom.statusText.textContent = s.text;
+      dom.statusPill.className = `status-pill ${state === 'online' ? 'online' : ''}`;
+      dom.statusPill.style.color = s.badgeColor;
+    }
+
+    // ============ Send Message ============
+    async function sendMessage(text) {
+      const message = (text || dom.textInput.value).trim();
+      if (!message) return;
+      dom.textInput.value = '';
+
+      addMessage('user', message);
+      updateStatus('processing');
+      STATE.isProcessing = true;
+
+      // Try backend first for computer control, fall back to Ollama
+      try {
+        const backendResp = await fetch(`${STATE.backendUrl}/api/command`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ command: message })
+        });
+        if (backendResp.ok) {
+          const data = await backendResp.json();
+          if (data.response) {
+            removeLastAssistant();
+            addMessage('assistant', data.response);
+            if (STATE.autoSpeak && STATE.synth) speak(data.response);
+            updateStatus('online');
+            STATE.isProcessing = false;
+            return;
+          }
+        }
+      } catch (e) {
+        // Backend not available, fall through to Ollama
+      }
+
+      // Ollama fallback
+      try {
+        const response = await fetch(`${STATE.ollamaUrl}/generate`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: STATE.currentModel,
+            prompt: `You are JARVIS, a helpful desktop assistant. Respond concisely and helpfully. User: ${message}`,
+            stream: false
+          })
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          const reply = data.response || 'I encountered an error.';
+          removeLastAssistant();
+          addMessage('assistant', reply);
+          if (STATE.autoSpeak && STATE.synth) speak(reply);
+        } else {
+          addMessage('assistant', 'AI model not responding. Is Ollama running?');
+        }
+      } catch (e) {
+        addMessage('assistant', 'Connection error. Check Ollama on port 11434.');
+      } finally {
+        updateStatus('online');
+        STATE.isProcessing = false;
+      }
+    }
+
+    // ============ TTS ============
+    function speak(text) {
+      if (!STATE.synth) return;
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.rate = 1.0;
+      utterance.pitch = 1.0;
+      utterance.volume = 1.0;
+      const voices = STATE.synth.getVoices();
+      const preferred = voices.find(v => v.name.includes('David') || v.name.includes('Mark') || v.name.includes('Daniel'));
+      if (preferred) utterance.voice = preferred;
+      STATE.synth.speak(utterance);
+      updateStatus('speaking');
+      utterance.onend = () => updateStatus('online');
+    }
+
+    // ============ System Stats ============
+    function updateSystemStats() {
+      try {
+        fetch(`${STATE.backendUrl}/api/system-stats`).then(r => r.json()).then(data => {
+          if (data.ram) document.getElementById('statRAM').textContent = data.ram;
+          if (data.cpu) document.getElementById('statCPU').textContent = data.cpu;
+          if (data.gpu) document.getElementById('statGPU').textContent = data.gpu;
+          if (data.uptime) document.getElementById('statUptime').textContent = data.uptime;
+        }).catch(() => {
+          document.getElementById('statRAM').textContent = 'N/A';
+          document.getElementById('statCPU').textContent = 'N/A';
+          document.getElementById('statGPU').textContent = 'N/A';
+          document.getElementById('statUptime').textContent = 'N/A';
+        });
+      } catch (e) {}
+    }
+
+    // Dynamically create stat cards
+    function renderStats() {
+      const stats = [
+        { id: 'statRAM', label: 'RAM Used', default: 'N/A' },
+        { id: 'statCPU', label: 'CPU Load', default: 'N/A' },
+        { id: 'statGPU', label: 'GPU Memory', default: 'N/A' },
+        { id: 'statUptime', label: 'Uptime', default: 'N/A' }
+      ];
+
+      dom.statsGrid.innerHTML = stats.map(stat => `
+        <div class="stat-card" data-stat="${stat.id}">
+          <div class="stat-value" id="${stat.id}">${stat.default}</div>
+          <div class="stat-label">${stat.label}</div>
+        </div>
+      `).join('');
+    }
+
+    // Dynamically create action buttons
+    function renderActions() {
+      const actions = [
+        { id: 'screenshot', icon: '📸', label: 'Screenshot', callback: 'screenshot' },
+        { id: 'systeminfo', icon: '💻', label: 'System Info', callback: 'systeminfo' },
+        { id: 'openchrome', icon: '🌐', label: 'Open Chrome', callback: 'openchrome' },
+        { id: 'newnote', icon: '📝', label: 'New Note', callback: 'newnote' },
+        { id: 'lockscreen', icon: '🔒', label: 'Lock Screen', callback: 'lockscreen' },
+        { id: 'volumeup', icon: '🔊', label: 'Volume Up', callback: 'volumeup' }
+      ];
+
+      dom.actionsGrid.innerHTML = actions.map(action => `
+        <button class="action-btn" onclick="executeAction('${action.callback}')" id="btn${action.id}">
+          <span class="icon">${action.icon}</span>
+          <span class="label">${action.label}</span>
+        </button>
+      `).join('');
+    }
+
+    // ============ Execute Action ============
+    async function executeAction(action) {
+      const btn = document.getElementById(`btn${action.charAt(0).toUpperCase() + action.slice(1)}`);
+      if (btn) btn.classList.add('running');
+
+      // Try backend
+      try {
+        const resp = await fetch(`${STATE.backendUrl}/api/action`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: action })
+        });
+        if (resp.ok) {
+          const data = await resp.json();
+          addMessage('assistant', data.message || `${action} completed.`);
+          if (btn) btn.classList.remove('running');
+          return;
+        }
+      } catch (e) {}
+
+      // Browser fallbacks
+      const fallbacks = {
+        screenshot: () => { addMessage('assistant', 'Screenshot requires the Python backend. Run: python backend.py'); },
+        systeminfo: () => { addMessage('assistant', `Browser: ${navigator.userAgent}\nPlatform: ${navigator.platform}\nLanguage: ${navigator.language}`); },
+        openchrome: () => { window.open('https://www.google.com', '_blank'); addMessage('assistant', 'Opened Chrome with Google.'); },
+        newnote: () => { const note = prompt('Enter note:'); if (note) addMessage('assistant', `Note saved: "${note}"`); },
+        lockscreen: () => { addMessage('assistant', 'Lock screen requires the Python backend.'); },
+        volumeup: () => { addMessage('assistant', 'Volume control requires the Python backend.'); }
+      };
+
+      if (fallbacks[action]) fallbacks[action]();
+      if (btn) btn.classList.remove('running');
+    }
+
+    // ============ Launch App (sidebar) ============
+    function launchApp(app) {
+      const apps = {
+        chrome: () => { window.open('https://www.google.com', '_blank'); addMessage('assistant', 'Opened Chrome.'); },
+        explorer: () => { addMessage('assistant', 'File Explorer requires the Python backend.'); },
+        notepad: () => { addMessage('assistant', 'Notepad requires the Python backend.'); },
+        cmd: () => { addMessage('assistant', 'Terminal requires the Python backend.'); }
+      };
+      if (apps[app]) apps[app]();
+    }
+
+    // ============ Settings ============
+    function toggleSettings() {
+      const open = !dom.settingsPanel.classList.contains('open');
+      dom.settingsPanel.classList.toggle('open', open);
+      dom.overlay?.classList.toggle('open', open);
+    }
+
+    dom.overlay?.addEventListener('click', toggleSettings);
+
+    // ============ Conversation panel toggle (mobile) ============
+    function toggleChat(forceClose) {
+      const panel = dom.conversationPanel;
+      if (!panel) return;
+      const isSmall = window.matchMedia('(max-width: 1024px)').matches;
+      if (!isSmall && !forceClose) return; // On desktop, panel is always docked
+      if (forceClose) {
+        panel.classList.add('closed');
+      } else {
+        panel.classList.toggle('closed');
+      }
+    }
+
+    // ============ Conversation Helpers ============
+    function addMessage(sender, text) {
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+      const messageDiv = document.createElement('div');
+      messageDiv.className = `message ${sender}`;
+
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble';
+      bubble.textContent = text;
+
+      const timeEl = document.createElement('div');
+      timeEl.className = 'message-time';
+      timeEl.textContent = timeStr;
+
+      messageDiv.appendChild(bubble);
+      messageDiv.appendChild(timeEl);
+
+      dom.conversationHistory.appendChild(messageDiv);
+      dom.conversationHistory.scrollTop = dom.conversationHistory.scrollHeight;
+      STATE.conversation.push({ sender, text, time: timeStr });
+    }
+
+    function removeLastAssistant() {
+      const msgs = dom.conversationHistory.querySelectorAll('.message.assistant');
+      if (msgs.length > 0) {
+        msgs[msgs.length - 1].remove();
+      }
+    }
+
+    function clearConversation() {
+      dom.conversationHistory.innerHTML = '';
+      STATE.conversation = [];
+      addMessage('assistant', 'Conversation cleared. How can I help?');
+    }
+
+    // ============ Initialization ============
+    renderStats();
+    renderActions();
+    addMessage('assistant', 'Hello. I am J.A.R.V.I.S. Your desktop assistant is ready. Click the microphone to start voice commands, or type a message below.');
+  </script>
+</body>
+</html>

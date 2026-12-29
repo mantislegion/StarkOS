@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-29T19:35:01.727Z",
+        "reason": "Stark-OS arc reactor accent glows are intentional design"
+      },
+      {
+        "rule": "codex-grid-background",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-29T19:35:20.471Z",
+        "reason": "Stark-OS arc reactor grid overlay is the intended aesthetic"
+      }
+    ]
+  }
+}
