@@ -15,6 +15,8 @@ import psutil
 import platform
 from datetime import datetime
 import ctypes
+import urllib.request
+import urllib.error
 
 # Configuration
 HOST = '127.0.0.1'
@@ -113,6 +115,26 @@ def check_voicebox():
         return {'available': True, 'voice': voice_name, 'profile_id': profile_id}
     except Exception as e:
         return {'available': False, 'voice': 'default', 'error': str(e)}
+
+
+def ollama_generate(prompt, model='qwen3.5:0.8b'):
+    """Query Ollama's /generate endpoint and return the response text."""
+    try:
+        payload = json.dumps({
+            'model': model,
+            'prompt': prompt,
+            'stream': False
+        }).encode('utf-8')
+        req = urllib.request.Request(
+            'http://127.0.0.1:11434/api/generate',
+            data=payload,
+            headers={'Content-Type': 'application/json'}
+        )
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            result = json.loads(resp.read().decode('utf-8'))
+            return result.get('response', '')
+    except Exception:
+        return ''
 
 
 class JARVISHandler(http.server.BaseHTTPRequestHandler):
@@ -268,8 +290,17 @@ class JARVISHandler(http.server.BaseHTTPRequestHandler):
             response['handled'] = True
 
         else:
-            # Unknown command - use Ollama fallback via response
-            response['response'] = f'Command "{command}" received but not recognized as a specific action. Try: screenshot, system info, open chrome, new note, lock screen, volume up.'
+            # Not a recognized command — route to Ollama so every input gets an AI response
+            reply = ollama_generate(
+                f"You are JARVIS, a concise and helpful desktop AI assistant. "
+                f"Answer the user's message. Keep replies short.\nUser: {command}"
+            )
+            if reply:
+                response['response'] = reply.strip()
+                response['handled'] = True
+            else:
+                response['response'] = 'I could not process that. Is Ollama running on port 11434?'
+                response['handled'] = False
 
         self.send_response(200)
         self.send_header('Content-Type', 'application/json')
