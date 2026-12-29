@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Impeccable / dev tooling (not needed to run the app)
+.impeccable/
+.remember/
+
+# OS / editor junk
+.DS_Store
+Thumbs.db
+*.swp
+*~
+
+# Local overrides
+.env
+*.log
