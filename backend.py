@@ -123,16 +123,18 @@ def ollama_generate(prompt, model='qwen3.5:0.8b'):
         payload = json.dumps({
             'model': model,
             'prompt': prompt,
-            'stream': False
+            'stream': False,
+            'think': False,  # thinking models burn their budget on reasoning; keep replies direct
+            'options': {'num_predict': 200}
         }).encode('utf-8')
         req = urllib.request.Request(
             'http://127.0.0.1:11434/api/generate',
             data=payload,
             headers={'Content-Type': 'application/json'}
         )
-        with urllib.request.urlopen(req, timeout=10) as resp:
+        with urllib.request.urlopen(req, timeout=60) as resp:
             result = json.loads(resp.read().decode('utf-8'))
-            return result.get('response', '')
+            return result.get('response', '').strip()
     except Exception:
         return ''
 
@@ -245,18 +247,50 @@ class JARVISHandler(http.server.BaseHTTPRequestHandler):
         elif 'open chrome' in cmd_lower or 'open browser' in cmd_lower:
             try:
                 subprocess.Popen('start chrome', shell=True)
-                response['response'] = 'Opening Chrome...'
+                response['response'] = 'Opening Chrome, sir.'
                 response['handled'] = True
             except:
-                response['response'] = 'Could not open Chrome.'
-
+                response['response'] = 'Could not open Chrome, sir.'
+        elif 'open vscode' in cmd_lower or 'open vs code' in cmd_lower or 'open visual studio' in cmd_lower or 'open code' in cmd_lower:
+            try:
+                subprocess.Popen('code', shell=True)
+                response['response'] = 'Opening Visual Studio Code, sir.'
+                response['handled'] = True
+            except:
+                try:
+                    subprocess.Popen('start code', shell=True)
+                    response['response'] = 'Opening Visual Studio Code, sir.'
+                    response['handled'] = True
+                except:
+                    response['response'] = 'Could not open Visual Studio Code, sir.'
+        elif 'open calculator' in cmd_lower:
+            try:
+                subprocess.Popen('calc', shell=True)
+                response['response'] = 'Opening Calculator, sir.'
+                response['handled'] = True
+            except:
+                response['response'] = 'Could not open Calculator, sir.'
+        elif 'open explorer' in cmd_lower or 'open files' in cmd_lower or 'open file explorer' in cmd_lower:
+            try:
+                subprocess.Popen('explorer', shell=True)
+                response['response'] = 'Opening File Explorer, sir.'
+                response['handled'] = True
+            except:
+                response['response'] = 'Could not open File Explorer, sir.'
         elif 'open notepad' in cmd_lower:
             try:
                 subprocess.Popen(['notepad.exe'])
-                response['response'] = 'Opening Notepad...'
+                response['response'] = 'Opening Notepad, sir.'
                 response['handled'] = True
             except:
-                response['response'] = 'Could not open Notepad.'
+                response['response'] = 'Could not open Notepad, sir.'
+        elif 'open cmd' in cmd_lower or 'open terminal' in cmd_lower or 'open command prompt' in cmd_lower:
+            try:
+                subprocess.Popen('start cmd', shell=True)
+                response['response'] = 'Opening Command Prompt, sir.'
+                response['handled'] = True
+            except:
+                response['response'] = 'Could not open Command Prompt, sir.'
 
         elif 'lock screen' in cmd_lower:
             try:
@@ -290,10 +324,16 @@ class JARVISHandler(http.server.BaseHTTPRequestHandler):
             response['handled'] = True
 
         else:
-            # Not a recognized command — route to Ollama so every input gets an AI response
+            # Not a recognized command — route to Ollama so every input gets an AI response.
+            # JARVIS does not narrate what to do; he answers like a composed, discreet
+            # desktop assistant who actually controls the machine.
             reply = ollama_generate(
-                f"You are JARVIS, a concise and helpful desktop AI assistant. "
-                f"Answer the user's message. Keep replies short.\nUser: {command}"
+                f"You are JARVIS, a discreet, composed, and capable AI desktop assistant "
+                f"(in the style of Tony Stark's J.A.R.V.I.S.). Address the user as 'sir' "
+                f"occasionally but not obsequiously. Be concise, confident, and helpful. "
+                f"If the user is asking you to do something on the computer (open an app, "
+                f"lock the screen, take a screenshot, adjust volume), confirm you have done it "
+                f"rather than telling them how to do it themselves. Keep replies short.\nUser: {command}"
             )
             if reply:
                 response['response'] = reply.strip()

@@ -1713,8 +1713,10 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             model: STATE.currentModel,
-            prompt: `You are JARVIS, a helpful desktop assistant. Respond concisely and helpfully. User: ${message}`,
-            stream: false
+            prompt: `You are JARVIS, a discreet, composed, and capable AI desktop assistant (in the style of Tony Stark's J.A.R.V.I.S.). Address the user as 'sir' occasionally but not obsequiously. Be concise, confident, and helpful. If the user is asking you to do something on the computer, confirm you have done it rather than telling them how to do it themselves. Keep replies short. User: ${message}`,
+            stream: false,
+            think: false,
+            options: { num_predict: 200 }
           })
         });
 
